@@ -190,6 +190,50 @@ def test_clerk_token_without_authorized_party_is_rejected(monkeypatch):
     assert error.value.status_code == 401
 
 
+def test_clerk_token_with_matching_authorized_party_regex_is_accepted(monkeypatch):
+    from app.auth import deps
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from cryptography.hazmat.primitives import serialization
+    from jose import jwt, jwk
+
+    private = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    pem = private.private_bytes(
+        serialization.Encoding.PEM,
+        serialization.PrivateFormat.PKCS8,
+        serialization.NoEncryption(),
+    )
+    public = private.public_key().public_bytes(
+        serialization.Encoding.PEM,
+        serialization.PublicFormat.SubjectPublicKeyInfo,
+    )
+    key = jwk.construct(public, algorithm="RS256").to_dict()
+    key["kid"] = "regex-azp-key"
+    monkeypatch.setattr(deps, "jwks_cache", None)
+    monkeypatch.setattr(deps, "_jwks_loaded", 0.0)
+    monkeypatch.setattr(deps.settings, "CLERK_DOMAIN", "example.clerk.test")
+    monkeypatch.setattr(deps.settings, "CLERK_AUTHORIZED_PARTIES", [])
+    monkeypatch.setattr(
+        deps.settings,
+        "CLERK_AUTHORIZED_PARTIES_REGEX",
+        r"https://verity-(?!api-)(?:web-)?[a-z0-9-]+-par-ms-projects\.vercel\.app",
+    )
+    response = Mock()
+    response.json.return_value = {"keys": [key]}
+    monkeypatch.setattr(deps.httpx, "get", Mock(return_value=response))
+    token = jwt.encode(
+        {
+            "sub": "u",
+            "iss": "https://example.clerk.test",
+            "exp": time.time() + 60,
+            "azp": "https://verity-9v4860wmi-par-ms-projects.vercel.app",
+        },
+        pem,
+        algorithm="RS256",
+        headers={"kid": "regex-azp-key"},
+    )
+    assert deps.verify_clerk_token(token)["sub"] == "u"
+
+
 def test_security_headers_are_present():
     with TestClient(app) as client:
         response = client.get("/live")

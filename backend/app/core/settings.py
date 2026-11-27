@@ -25,10 +25,12 @@ class Settings(BaseSettings):
     CLERK_JWKS_TTL_SECONDS: int = 300
     CLERK_AUDIENCE: str = ""
     CLERK_AUTHORIZED_PARTIES: List[str] = ["http://localhost:3000"]
+    CLERK_AUTHORIZED_PARTIES_REGEX: str = ""
 
     DATABASE_URL: str = "postgresql+psycopg://user:password@localhost:5432/delphi"
 
     BACKEND_CORS_ORIGINS: List[str] = ["http://localhost:3000"]
+    BACKEND_CORS_ORIGIN_REGEX: str = ""
 
     CLERK_DOMAIN: str = ""
     CLERK_JWKS_URL: str = ""

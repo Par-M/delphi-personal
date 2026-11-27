@@ -97,6 +97,13 @@ BACKEND_CORS_ORIGINS=["https://YOUR_FRONTEND.vercel.app"]
 CLERK_AUTHORIZED_PARTIES=["https://YOUR_FRONTEND.vercel.app"]
 ```
 
+To also allow Vercel deployment URLs for the same web project, add:
+
+```dotenv
+BACKEND_CORS_ORIGIN_REGEX=^https://verity-(?!api-)(?:web-)?[a-z0-9-]+-par-ms-projects\.vercel\.app$
+CLERK_AUTHORIZED_PARTIES_REGEX=^https://verity-(?!api-)(?:web-)?[a-z0-9-]+-par-ms-projects\.vercel\.app$
+```
+
 Development Clerk keys are suitable for the initial hosted test and will show
 development branding. A public production launch requires a Clerk production
 instance and its domain/DNS setup, followed by replacing the frontend keys and

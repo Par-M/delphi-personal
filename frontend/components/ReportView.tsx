@@ -217,18 +217,34 @@ export default function ReportView({ content }: { content: ReportContent }) {
       )}
 
       <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
-        <Link
-          href="/scenarios"
-          className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-6 text-base font-bold text-white"
-        >
-          Practice again
-        </Link>
-        <Link href="/scenarios" className="text-[15px] font-medium text-forest underline">
-          Choose another scenario
-        </Link>
-        <p className="ml-auto text-[13px] text-muted">
-          Progress comes from practice, not perfect scores.
-        </p>
+        {content.scenario_id === "first_practice" ? (
+          <>
+            <Link
+              href="/"
+              className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-6 text-base font-bold text-white"
+            >
+              Dive into Delphi
+            </Link>
+            <p className="ml-auto text-[13px] text-muted">
+              Your first practice is complete. Welcome to Delphi.
+            </p>
+          </>
+        ) : (
+          <>
+            <Link
+              href="/scenarios"
+              className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-6 text-base font-bold text-white"
+            >
+              Practice again
+            </Link>
+            <Link href="/scenarios" className="text-[15px] font-medium text-forest underline">
+              Choose another scenario
+            </Link>
+            <p className="ml-auto text-[13px] text-muted">
+              Progress comes from practice, not perfect scores.
+            </p>
+          </>
+        )}
       </div>
     </div>
   );

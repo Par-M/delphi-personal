@@ -73,6 +73,7 @@ class FeedbackService:
                 rag_context=rag_context,
                 suggestions=suggestions,
                 timed_out=timed_out,
+                scenario_id=scenario_id,
             )
 
             report.content = content

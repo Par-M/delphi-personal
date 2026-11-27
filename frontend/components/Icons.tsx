@@ -106,6 +106,21 @@ export function PauseIcon(props: IconProps) {
   );
 }
 
+export function PlayIcon({ className, size = 28 }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 22 28"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M20.5 12.27C21.5 12.85 21.5 14.31 20.5 14.89L2.5 27.28C1.5 27.86 0.25 27.13 0.25 25.97V1.19C0.25 0.03 1.5 -0.7 2.5 -0.12L20.5 12.27Z" />
+    </svg>
+  );
+}
+
 export function SparklesIcon(props: IconProps) {
   return (
     <Icon {...props} viewBox="0 0 24 24" strokeWidth={1.6}>

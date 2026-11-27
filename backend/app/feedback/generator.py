@@ -15,6 +15,7 @@ class FeedbackGenerator:
         rag_context: str = "",
         suggestions: dict | None = None,
         timed_out: bool = False,
+        scenario_id: str = "",
     ) -> str:
         timed_out = timed_out or bool(analysis.get("timed_out"))
         score = analysis.get("overall_score", 0)
@@ -32,6 +33,7 @@ class FeedbackGenerator:
 
         report = {
             "scenario": scenario_name,
+            "scenario_id": scenario_id,
             "persona": persona_name,
             "overall_score": score,
             "assessment_method": analysis.get("assessment_method", "legacy_heuristic"),

@@ -24,4 +24,13 @@ def get_me(current_user: User = Depends(get_current_user)):
         "email": current_user.email,
         "first_name": current_user.first_name,
         "last_name": current_user.last_name,
+        "onboarding_completed": current_user.onboarding_completed_at is not None,
     }
+
+
+@router.post("/onboarding-complete", status_code=204)
+def complete_onboarding(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if current_user.onboarding_completed_at is None:
+        from datetime import datetime, timezone
+        current_user.onboarding_completed_at = datetime.now(timezone.utc)
+        db.commit()

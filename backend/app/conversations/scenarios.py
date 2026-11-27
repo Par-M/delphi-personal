@@ -1,4 +1,27 @@
+# Scenarios used by guided onboarding, not offered in the practice catalogue.
+ONBOARDING_SCENARIO_IDS = {"first_practice"}
+
 SCENARIOS = {
+    "first_practice": {
+        "id": "first_practice",
+        "name": "First practice",
+        "description": "A one-minute introduction to Delphi.",
+        "persona": {
+            "name": "Delphi",
+            "role": "Your Delphi practice partner",
+            "company": "Delphi",
+            "personality": "Warm, patient, and encouraging. Curious about the user and never judgemental.",
+        },
+        "goal": "Introduce yourself and share what you are hoping to get out of Delphi.",
+        "context": "This is the user's very first practice. They are new to Delphi and may feel unsure. Keep the conversation light and welcoming.",
+        "opening_line": "Hey! I don't think we've met. I'm Delphi. Is this your first practice?",
+        "difficulty": "easy",
+        "tips": [
+            "Start with your name and a little about you.",
+            "Share a conversation you'd like to feel better about.",
+            "Say what you hope to get out of Delphi.",
+        ],
+    },
     "networking_event": {
         "id": "networking_event",
         "name": "Networking Event",
@@ -119,5 +142,6 @@ def list_scenarios() -> list[dict]:
             "description": s["description"],
             "difficulty": s["difficulty"],
         }
-        for s in SCENARIOS.values()
+        for scenario_id, s in SCENARIOS.items()
+        if scenario_id not in ONBOARDING_SCENARIO_IDS
     ]

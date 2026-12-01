@@ -184,13 +184,27 @@ export default function ReportView({ content }: { content: ReportContent }) {
             {practiceAgain || "Choose one concrete change for your next conversation."}
           </p>
           {content.suggested_responses?.[0] && (
-            <p className="text-lg font-medium leading-[26px] text-forest">
-              “{content.suggested_responses[0].response}”
+            <div className="rounded-xl bg-mint px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-forest">Try saying</p>
+              <p className="mt-1 text-base font-medium leading-6 text-forest">
+                “{content.suggested_responses[0].response}”
+              </p>
+            </div>
+          )}
+          {content.recommendations && content.recommendations.length > 1 && (
+            <ul className="flex flex-col gap-2 pt-1">
+              {content.recommendations.slice(1, 3).map((rec, i) => (
+                <li key={i} className="text-sm leading-6 text-muted">
+                  {rec}
+                </li>
+              ))}
+            </ul>
+          )}
+          {!content.recommendations?.length && (
+            <p className="text-base leading-6 text-muted">
+              {content.weaknesses?.[0] || "Review your transcript and pick one skill to focus on."}
             </p>
           )}
-          <p className="text-base leading-6 text-muted">
-            {content.weaknesses?.[0] || content.recommendations?.[1] || "Review your transcript and pick one skill to focus on."}
-          </p>
         </section>
       </div>
 

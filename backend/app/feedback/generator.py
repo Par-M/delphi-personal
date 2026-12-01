@@ -90,14 +90,97 @@ class FeedbackGenerator:
         return "Review the transcript observations below, then choose one skill to practice again. Goal achievement and communication quality require review in context."
 
     def _build_recommendations(self, analysis: dict, timed_out: bool = False) -> list[str]:
-        recs = []
+        recs: list[str] = []
         if timed_out or analysis.get("timed_out"):
             recs.append("Practice pacing: with a 5-minute time limit, aim to establish your key points early so you have time to address the scenario objective before time runs out.")
-        for item in analysis.get("rubric_observations", []):
-            if not item["observed"]:
-                recs.append(f"Review '{item['criterion']}' in your transcript. No matching text cue was found; this does not prove it was absent.")
+
+        examples = analysis.get("transcript_examples", []) or []
+        for ex in examples[:2]:
+            if not isinstance(ex, dict):
+                continue
+            quote = (ex.get("quote") or "").strip()
+            label = (ex.get("label") or "your response").strip()
+            if not quote:
+                continue
+            said = _short_quote(quote)
+            recs.append(
+                f"You said: \"{said}\". {_strategy_for_label(label)} Try saying: \"{_example_for_label(label, quote)}\""
+            )
+
+        for item in analysis.get("rubric_observations", []) or []:
+            if not isinstance(item, dict) or item.get("observed"):
+                continue
+            criterion = str(item.get("criterion", "this skill")).strip()
+            recs.append(
+                f"No clear text cue was found for '{criterion}'. {_strategy_for_label(criterion)} "
+                f"Try saying: \"{_example_for_label(criterion, '')}\""
+            )
+            if len(recs) >= 4:
+                break
+
         if analysis.get("filler_word_count", 0) > 3:
-            recs.append("Listen back for repeated filler sounds and consider a pause where it helps your meaning.")
-        recs.extend(["Compare your answer with the scenario goal and identify one concrete next step.",
-                     "Practice again, focusing on one specific change rather than a numerical score."])
-        return recs[:5]
+            recs.append("Listen back for repeated filler sounds and consider a brief pause where it helps your meaning.")
+
+        if not recs:
+            recs.append("Pick one moment from your transcript and rewrite it with a clearer point, reason, and specific example.")
+        recs.append("Practice again, focusing on one specific change rather than a numerical score.")
+
+        seen = set()
+        deduped = []
+        for r in recs:
+            k = r.strip().lower()
+            if k and k not in seen:
+                seen.add(k)
+                deduped.append(r.strip())
+        return deduped[:5]
+
+
+def _short_quote(text: str, limit: int = 120) -> str:
+    clean = " ".join(text.split())
+    if len(clean) <= limit:
+        return clean
+    return clean[: limit - 3].rstrip() + "..."
+
+
+def _strategy_for_label(label: str) -> str:
+    l = (label or "").lower()
+    if "introduction" in l:
+        return "A clearer intro is often more effective: name, context, and one memorable detail."
+    if "follow-up question" in l or "question" in l:
+        return "A specific follow-up question can make the exchange more two-way and show active listening."
+    if "next contact" in l or "next step" in l:
+        return "Ending with a concrete next step makes it easier to keep momentum."
+    if "result" in l:
+        return "Adding a measurable result makes your impact clearer and more credible."
+    if "action" in l:
+        return "Describing your specific action helps the listener understand your contribution."
+    if "promotion" in l:
+        return "Framing the ask around evidence and impact can be more persuasive."
+    if "learning" in l:
+        return "Naming what you learned and what you'll change next shows growth."
+    if "proposal" in l:
+        return "A concrete proposal can move the conversation from tension to resolution."
+    return "Being specific and concrete can make your message easier to follow."
+
+
+def _example_for_label(label: str, said: str) -> str:
+    l = (label or "").lower()
+    if "introduction" in l:
+        return "Hi, I'm [name]. I work on [role/team], and lately I've been focused on [one specific thing]."
+    if "follow-up question" in l or "question" in l:
+        return "That's interesting—what's the biggest challenge you're seeing with that right now?"
+    if "next contact" in l or "next step" in l:
+        return "I'd love to continue this—could we connect on LinkedIn or set up a quick 10-minute chat next week?"
+    if "result" in l:
+        return "I led that effort and it reduced turnaround time by 20% over two months."
+    if "action" in l:
+        return "I took ownership by mapping the plan, coordinating the team, and shipping the first version."
+    if "promotion" in l:
+        return "Based on results like [specific impact], I'd like to discuss what it would take to move into [next level]."
+    if "learning" in l:
+        return "One thing I learned was [lesson], so next time I'll [specific change]."
+    if "proposal" in l:
+        return "Would it work if we split ownership this way: [option A] for you and [option B] for me, then review in two weeks?"
+    if said:
+        return "My main point is [clear point], because [reason], and the outcome was [specific result]."
+    return "My main point is [clear point], because [reason], and the outcome was [specific result]."

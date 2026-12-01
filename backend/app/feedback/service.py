@@ -62,7 +62,7 @@ class FeedbackService:
             suggestions = None
             if self.advisor is not None:
                 try:
-                    suggestions = self.advisor.suggest(scenario, analysis, rag_context)
+                    suggestions = self.advisor.suggest(scenario, analysis, rag_context, user_turns=user_turns)
                 except Exception as e:
                     logger.warning("Research suggestions failed for %s: %s", report_id, e)
 

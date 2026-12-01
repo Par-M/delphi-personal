@@ -6,7 +6,8 @@ from app.embeddings.service import EmbeddingService
 logger = logging.getLogger(__name__)
 
 SCENARIO_SOURCES = {
-    "networking_event": ["networking"],
+    "first_practice": ["introduce", "articulate", "atlassian", "morksensei", "networking"],
+    "networking_event": ["networking", "introduce", "atlassian", "morksensei", "articulate"],
     "performance_review": ["performance review", "manager handbook", "feedback"],
     "promotion_discussion": ["promotion", "raise", "negotiate"],
     "job_interview": ["interview", "star", "questions", "negotiating"],

@@ -9,6 +9,7 @@ from app.models.user import User
 from database import get_db
 
 import logging
+import re
 import time
 from threading import Lock
 import httpx
@@ -54,9 +55,16 @@ def verify_clerk_token(token: str) -> dict:
             issuer=f"https://{settings.CLERK_DOMAIN}", audience=settings.CLERK_AUDIENCE or None,
             options={"require_exp": True, "require_sub": True, "require_iss": True,
                      "verify_aud": bool(settings.CLERK_AUDIENCE)})
-        if settings.CLERK_AUTHORIZED_PARTIES:
+        if settings.CLERK_AUTHORIZED_PARTIES or settings.CLERK_AUTHORIZED_PARTIES_REGEX:
             azp = payload.get("azp")
-            if not azp or azp not in settings.CLERK_AUTHORIZED_PARTIES:
+            allowed = bool(azp) and (
+                azp in settings.CLERK_AUTHORIZED_PARTIES
+                or (
+                    settings.CLERK_AUTHORIZED_PARTIES_REGEX
+                    and re.fullmatch(settings.CLERK_AUTHORIZED_PARTIES_REGEX, azp)
+                )
+            )
+            if not allowed:
                 raise ValueError("Unauthorized origin")
         if payload.get("sts") == "pending":
             raise ValueError("Pending session")

@@ -48,6 +48,7 @@ export type TranscriptExample = {
 
 export type ReportContent = {
   scenario: string;
+  scenario_id?: string;
   persona: string;
   overall_score: number | null;
   assessment_note?: string;

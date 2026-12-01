@@ -21,6 +21,11 @@ class TestScenarios:
     def test_get_scenario_invalid(self):
         assert get_scenario("nonexistent") is None
 
+    def test_onboarding_scenario_is_not_offered_in_catalogue(self):
+        ids = [s["id"] for s in list_scenarios()]
+        assert "first_practice" not in ids
+        assert get_scenario("first_practice") is not None
+
     def test_all_scenarios_have_required_fields(self):
         required = {"id", "name", "description", "persona", "goal", "context", "opening_line", "difficulty"}
         for sid, scenario in SCENARIOS.items():

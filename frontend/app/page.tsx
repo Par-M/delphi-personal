@@ -26,6 +26,20 @@ export default function DashboardPage() {
   const [error, setError] = useState<string | null>(null);
   const [startingId, setStartingId] = useState<string | null>(null);
   const [latestFeedback, setLatestFeedback] = useState<ReportData | null>(null);
+  const [checkingOnboarding, setCheckingOnboarding] = useState(true);
+
+  useEffect(() => {
+    if (!isSignedIn) return;
+    let active = true;
+    authedFetch(getToken, "/auth/me")
+      .then((me) => {
+        if (!active) return;
+        if (me.onboarding_completed) setCheckingOnboarding(false);
+        else router.replace("/onboarding");
+      })
+      .catch(() => { if (active) setCheckingOnboarding(false); });
+    return () => { active = false; };
+  }, [isSignedIn, getToken, router]);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -75,6 +89,14 @@ export default function DashboardPage() {
   const recommended = scenarios.filter((s) => !recent.some((r) => r.id === s.id)).slice(0, 2);
   const selectedGoals = PRACTICE_GOALS.filter((g) => goals.includes(g.id));
   const firstName = user?.firstName || "there";
+
+  if (checkingOnboarding && isSignedIn) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-canvas">
+        <p className="text-[13px] text-muted">Getting your practice space ready…</p>
+      </div>
+    );
+  }
 
   return (
     <AuthGate title="Home">

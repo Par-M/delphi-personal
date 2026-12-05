@@ -23,8 +23,8 @@ class FeedbackGenerator:
         weaknesses = analysis.get("weaknesses", [])
         goal = analysis.get("goal_completion", "unknown")
 
-        recommendations = self._build_recommendations(analysis, timed_out=timed_out)
-        suggested_responses = None
+        recommendations = analysis.get("recommendations") or self._build_recommendations(analysis, timed_out=timed_out)
+        suggested_responses = analysis.get("suggested_responses") or None
         if suggestions:
             if suggestions.get("recommendations"):
                 recommendations = suggestions["recommendations"]
@@ -39,9 +39,10 @@ class FeedbackGenerator:
             "assessment_method": analysis.get("assessment_method", "legacy_heuristic"),
             "assessment_note": analysis.get("assessment_note", "Legacy heuristic feedback; not a validated assessment."),
             "timed_out": timed_out,
-            "time_limit_seconds": 300,
+            "time_limit_seconds": analysis.get("time_limit_seconds")
+            or (60 if scenario_id == "first_practice" else 300),
             "rubric_observations": analysis.get("rubric_observations", []),
-            "summary": self._build_summary(score, goal, timed_out=timed_out),
+            "summary": analysis.get("summary") or self._build_summary(score, goal, timed_out=timed_out),
             "metrics": {
                 "confidence": analysis.get("confidence_score", 0),
                 "clarity": analysis.get("clarity_score", 0),
@@ -59,6 +60,15 @@ class FeedbackGenerator:
 
         if analysis.get("transcript_examples"):
             report["transcript_examples"] = analysis["transcript_examples"]
+
+        if analysis.get("feedback_sections"):
+            report["feedback_sections"] = analysis["feedback_sections"]
+
+        if analysis.get("transcript"):
+            report["transcript"] = analysis["transcript"]
+
+        if analysis.get("profile"):
+            report["profile"] = analysis["profile"]
 
         if rag_context:
             references = self._extract_references(rag_context)

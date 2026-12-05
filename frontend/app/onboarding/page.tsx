@@ -91,6 +91,8 @@ export default function OnboardingPage() {
     timeLimitSeconds: FIRST_PRACTICE_TIME_LIMIT_SECONDS,
     storagePrefix: `${SESSION_KEY}:onboarding`,
     autoScenarioId: "first_practice",
+    autoRecord: true,
+    defaultInputMode: "speak",
     onCompleted: async (reportId) => {
       await markOnboardingComplete();
       router.push(`/reports/${encodeURIComponent(reportId)}`);
@@ -118,6 +120,15 @@ export default function OnboardingPage() {
 
   // If a first-practice session already exists (resume), go straight to practice.
   const resolvedStep: Step = !loading && session ? "practice" : step;
+
+  // Ask for microphone access the moment the introduction screen appears, so
+  // the browser permission prompt is out of the way before the timer starts.
+  const micPrimed = useRef(false);
+  useEffect(() => {
+    if (resolvedStep !== "practice" || micPrimed.current) return;
+    micPrimed.current = true;
+    void voice.prime();
+  }, [resolvedStep, voice]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -248,6 +259,13 @@ export default function OnboardingPage() {
           {error && (
             <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
               {error}
+            </div>
+          )}
+
+          {voice.permission === "denied" && !error && (
+            <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+              Microphone access is blocked. You can still type your introduction, or allow the microphone
+              in your browser settings and try again.
             </div>
           )}
 

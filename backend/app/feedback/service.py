@@ -4,20 +4,23 @@ import logging
 from sqlalchemy.orm import Session
 
 from app.feedback.analyzer import Analyzer
+from app.feedback.first_practice import FirstPracticeCoach
 from app.feedback.generator import FeedbackGenerator
 from app.feedback.rag import RAGService
 from app.models.report import Report
 from app.models.turn import Turn
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
 
 class FeedbackService:
-    def __init__(self, advisor=None):
+    def __init__(self, advisor=None, coach=None):
         self.analyzer = Analyzer()
         self.generator = FeedbackGenerator()
         self.rag = RAGService()
         self.advisor = advisor
+        self.coach = coach or FirstPracticeCoach()
 
     def generate_report(self, db: Session, report_id: str):
         report = db.query(Report).filter(Report.id == report_id).first()
@@ -39,6 +42,10 @@ class FeedbackService:
             session = report.session
             scenario_id = session.scenario if session else ""
             timed_out = (session.status == "timed_out") if session else False
+            # The one-minute first practice ends when its timer runs out; that
+            # is the intended shape of the exercise, not a failed conversation.
+            if scenario_id == "first_practice":
+                timed_out = False
             if session and not timed_out:
                 from datetime import timezone
                 created_at = session.created_at if session.created_at.tzinfo else session.created_at.replace(tzinfo=timezone.utc)
@@ -58,9 +65,29 @@ class FeedbackService:
                 rag_context = ""
 
             analysis = self.analyzer.analyze(scenario_id, user_turns, ai_turns, timed_out=timed_out)
+            analysis["transcript"] = [
+                {"speaker": t.speaker, "content": t.content} for t in turns
+            ]
 
             suggestions = None
-            if self.advisor is not None:
+            if scenario_id == "first_practice":
+                user = db.get(User, report.user_id)
+                profile = user.onboarding_profile if user is not None else None
+                coach_review = self.coach.review(
+                    user_turns,
+                    ai_turns,
+                    profile=profile,
+                    timed_out=timed_out,
+                )
+                analysis.update(coach_review)
+                # The first practice is coached from the transcript; there is no
+                # validated numerical assessment to report.
+                analysis["overall_score"] = None
+                analysis["confidence_score"] = None
+                analysis["clarity_score"] = None
+                if profile:
+                    analysis["profile"] = profile
+            elif self.advisor is not None:
                 try:
                     suggestions = self.advisor.suggest(scenario, analysis, rag_context, user_turns=user_turns)
                 except Exception as e:

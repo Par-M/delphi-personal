@@ -7,8 +7,9 @@ import ts from 'typescript';
 function mount({ deferred = false } = {}) {
   const effects = [], cleanups = [], calls = [];
   let resolveMedia;
-  const track = { stopped: false, stop() { this.stopped = true; } };
-  const media = { getTracks: () => [track] };
+  let mediaRequests = 0;
+  const track = { stopped: false, readyState: 'live', stop() { this.stopped = true; } };
+  const media = { getTracks: () => [track], getAudioTracks: () => [track] };
   class Recorder {
     static last;
     static isTypeSupported() { return true; }
@@ -27,10 +28,14 @@ function mount({ deferred = false } = {}) {
   const hookModule = { exports: {} };
   const timers = [];
   const execute = new Function('require','exports','navigator','MediaRecorder','AudioContext','setTimeout','clearTimeout', code);
-  execute(() => react, hookModule.exports, {mediaDevices:{getUserMedia: () => deferred ? new Promise(resolve => { resolveMedia=resolve; }) : Promise.resolve(media)}}, Recorder, AudioContext, fn => {timers.push(fn);return timers.length;}, () => {});
+  const getUserMedia = () => {
+    mediaRequests += 1;
+    return deferred ? new Promise(resolve => { resolveMedia=resolve; }) : Promise.resolve(media);
+  };
+  execute(() => react, hookModule.exports, {mediaDevices:{getUserMedia}}, Recorder, AudioContext, fn => {timers.push(fn);return timers.length;}, () => {});
   const hook = hookModule.exports.useVoiceRecorder(blob => calls.push(blob), error => {throw new Error(error);});
   for (const effect of effects) { const cleanup=effect(); if(cleanup) cleanups.push(cleanup); }
-  return { hook, track, Recorder, calls, timers, unmount: () => cleanups.forEach(fn=>fn()), grant: () => resolveMedia(media) };
+  return { hook, track, Recorder, calls, timers, requests: () => mediaRequests, unmount: () => cleanups.forEach(fn=>fn()), grant: () => resolveMedia(media) };
 }
 test('unmount releases microphone and does not submit recording', async () => {
   const h=mount(); await h.hook.start(); h.unmount();
@@ -55,4 +60,14 @@ test('duplicate start while permission pending makes one recording', async () =>
   const h=mount({deferred:true}); const first=h.hook.start();
   await Promise.resolve(); await h.hook.start(); h.grant(); await first;
   h.hook.stop(); assert.equal(h.calls.length,1); h.unmount();
+});
+test('priming reuses the warm stream for the first recording', async () => {
+  const h=mount();
+  assert.equal(await h.hook.prime(), true);
+  assert.equal(await h.hook.prime(), true);
+  assert.equal(h.requests(), 1);
+  await h.hook.start();
+  assert.equal(h.requests(), 1);
+  assert.equal(h.Recorder.last.state, 'recording');
+  h.unmount();
 });

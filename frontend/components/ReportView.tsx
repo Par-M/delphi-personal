@@ -119,6 +119,46 @@ export default function ReportView({ content }: { content: ReportContent }) {
         </div>
       </section>
 
+      {content.profile && (content.profile.role || (content.profile.situations?.length ?? 0) > 0) && (
+        <section className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-5">
+          <h3 className="text-sm font-bold uppercase tracking-wide text-forest">
+            What Delphi knew about you
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            {content.profile.role && (
+              <span className="rounded-full bg-mint px-3 py-1 text-sm font-medium text-forest">
+                {content.profile.role === "Other" && content.profile.other_role
+                  ? content.profile.other_role
+                  : content.profile.role}
+              </span>
+            )}
+            {content.profile.situations?.map(situation => (
+              <span key={situation} className="rounded-full bg-[#edf2e9] px-3 py-1 text-sm text-muted">
+                {situation}
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {content.feedback_sections && content.feedback_sections.length > 0 && (
+        <section className="flex flex-col gap-3">
+          <h3 className="text-[26px] font-semibold leading-9 text-ink">Detailed feedback</h3>
+          <div className="flex flex-col gap-3">
+            {content.feedback_sections.map((section, i) => (
+              <div key={i} className="rounded-2xl border border-line bg-white p-5">
+                <h4 className="text-sm font-bold uppercase tracking-wide text-forest">
+                  {section.heading}
+                </h4>
+                <p className="mt-2 whitespace-pre-wrap text-base leading-7 text-ink">
+                  {section.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       <section className="flex flex-col gap-4">
         <div className="flex items-baseline justify-between gap-4">
           <h3 className="text-[26px] font-semibold leading-9 text-ink">How you came across</h3>
@@ -224,6 +264,29 @@ export default function ReportView({ content }: { content: ReportContent }) {
                   {ex.label}
                 </span>
                 <p className="mt-1 text-sm italic leading-relaxed text-muted">“{ex.quote}”</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {content.transcript && content.transcript.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+            Conversation transcript
+          </h3>
+          <div className="flex flex-col gap-2">
+            {content.transcript.map((turn, i) => (
+              <div
+                key={i}
+                className={`rounded-2xl px-4 py-3 text-sm leading-6 ${
+                  turn.speaker === "user" ? "ml-8 bg-forest text-white" : "mr-8 bg-mint text-ink"
+                }`}
+              >
+                <p className="mb-1 text-[10px] font-bold uppercase tracking-wide opacity-70">
+                  {turn.speaker === "user" ? "You" : "Delphi"}
+                </p>
+                <p className="whitespace-pre-wrap">{turn.content}</p>
               </div>
             ))}
           </div>

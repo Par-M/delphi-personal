@@ -15,6 +15,10 @@ type Options = {
   autoScenarioId?: string;
   /** Overrides the default navigation to the report after completion. */
   onCompleted?: (reportId: string) => void | Promise<void>;
+  /** Start recording automatically as soon as the timed session begins. */
+  autoRecord?: boolean;
+  /** Which input mode the practice opens in. */
+  defaultInputMode?: "type" | "speak";
 };
 
 export function usePracticeSession({
@@ -22,6 +26,8 @@ export function usePracticeSession({
   storagePrefix = SESSION_KEY,
   autoScenarioId,
   onCompleted,
+  autoRecord = false,
+  defaultInputMode = "type",
 }: Options) {
   const { isSignedIn, getToken, userId } = useAuth();
   const router = useRouter();
@@ -43,8 +49,10 @@ export function usePracticeSession({
   const [error, setError] = useState<string | null>(null);
   const [completing, setCompleting] = useState(false);
   const [now, setNow] = useState<number>(() => Date.now());
-  const [inputMode, setInputMode] = useState<"type" | "speak">("type");
+  const [inputMode, setInputMode] = useState<"type" | "speak">(defaultInputMode);
   const timedOutHandled = useRef(false);
+  const autoRecordStarted = useRef(false);
+  const finalVoicePending = useRef(false);
 
   const requestRef = useRef<AbortController | null>(null);
   const mounted = useRef(false);
@@ -103,6 +111,8 @@ export function usePracticeSession({
       const data = await authedFetch(getToken, `/conversations/${encodeURIComponent(created.id)}`) as SessionData;
       if (!mounted.current) return false;
       timedOutHandled.current = false;
+      autoRecordStarted.current = false;
+      finalVoicePending.current = false;
       setNow(Date.now());
       setSession(data);
       return true;
@@ -203,6 +213,7 @@ export function usePracticeSession({
         setCanRetryVoice(true);
       }
     } finally {
+      finalVoicePending.current = false;
       busyRef.current = false;
       if (mounted.current) { setSending(false); setAiBusy(false); setLiveTranscript(""); }
     }
@@ -258,15 +269,42 @@ export function usePracticeSession({
   useEffect(() => {
     if (!session || session.status !== "active" || timeLeft > 0) return;
     if (timedOutHandled.current) return;
+    // Let a recording in progress stop and submit before completing, otherwise
+    // the final words would be dropped.
+    if (isRecording || sending || finalVoicePending.current) return;
     if (!session.turns.some(t => t.speaker === "user")) return;
     timedOutHandled.current = true;
     void completeRef.current("time_expired");
-  }, [session, timeLeft]);
+  }, [session, timeLeft, isRecording, sending]);
+
+  // When the timed session begins, start recording so the user can simply talk.
+  // The microphone stream is primed when the practice screen loads.
+  useEffect(() => {
+    if (!autoRecord) return;
+    if (!session || session.status !== "active") return;
+    if (autoRecordStarted.current) return;
+    if (session.turns.some(t => t.speaker === "user")) return;
+    if (isRecording || sending || completing || voice.starting || timeLeft <= 0) return;
+    autoRecordStarted.current = true;
+    void voice.start();
+  }, [autoRecord, session, isRecording, sending, completing, voice, timeLeft]);
+
+  // At the time limit, stop recording so the last words are transcribed and
+  // sent before the report is generated.
+  useEffect(() => {
+    if (!session || session.status !== "active" || timeLeft > 0) return;
+    if (isRecording) {
+      finalVoicePending.current = true;
+      voice.stop();
+    }
+  }, [session, timeLeft, isRecording, voice]);
 
   function newConversation() {
     if (busyRef.current || isRecording || voice.starting || completing) return;
     pendingText.current = null; pendingVoice.current = null; setCanRetryVoice(false);
     timedOutHandled.current = false;
+    autoRecordStarted.current = false;
+    finalVoicePending.current = false;
     setNow(Date.now());
     setSession(null);
     setMessage("");
@@ -276,7 +314,10 @@ export function usePracticeSession({
   }
 
   function selectMode(mode: "type" | "speak") {
-    if (mode === "type" && isRecording) voice.stop();
+    if (mode === "type") {
+      if (isRecording) voice.stop();
+      else voice.release();
+    }
     setInputMode(mode);
   }
 

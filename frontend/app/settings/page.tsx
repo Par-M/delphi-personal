@@ -1,20 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useUser } from "@clerk/nextjs";
 import AuthGate from "@/components/AuthGate";
-import { ROOT } from "@/lib/api";
 
 export default function SettingsPage() {
   const { user } = useUser();
-  const [health, setHealth] = useState("Checking...");
-
-  useEffect(() => {
-    fetch(`${ROOT}/health`)
-      .then((r) => r.json())
-      .then((d) => setHealth(d.status))
-      .catch(() => setHealth("Unhealthy"));
-  }, []);
 
   return (
     <AuthGate title="My account">
@@ -31,11 +21,6 @@ export default function SettingsPage() {
           <SettingsSection title="Account">
             <Row label="Name" value={user?.fullName || user?.username || "—"} />
             <Row label="Email" value={user?.primaryEmailAddress?.emailAddress || "—"} />
-          </SettingsSection>
-
-          <SettingsSection title="Backend">
-            <Row label="Status" value={health} />
-            <Row label="API URL" value={ROOT} />
           </SettingsSection>
 
           <SettingsSection title="Preferences">

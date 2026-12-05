@@ -64,6 +64,8 @@ export function usePracticeSession({
   const { isRecording } = voice;
   const completedRef = useRef(onCompleted);
   completedRef.current = onCompleted;
+  const lastSpokenTurnId = useRef<string | null>(null);
+  const speakingTurnId = useRef<string | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -94,9 +96,30 @@ export function usePracticeSession({
   }, [isSignedIn, getToken, userId, storageKey]);
 
   async function refreshSession(id: string, signal?: AbortSignal) {
-    const data = await authedFetch(getToken, `/conversations/${encodeURIComponent(id)}`, { signal });
+    const data = await authedFetch(getToken, `/conversations/${encodeURIComponent(id)}`, { signal }) as SessionData;
     if (mounted.current) setSession(data);
+    return data;
   }
+
+  const speakText = useCallback(async (text: string) => {
+    const token = await getToken();
+    if (!token) throw new Error("Please sign in again.");
+    const response = await fetch(`${API}/voice/tts`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => ({}));
+      throw new Error(typeof body.detail === "string" ? body.detail : "Speech unavailable.");
+    }
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    }
+    await voice.play(btoa(binary));
+  }, [getToken, voice]);
 
   const start = useCallback(async (extraBody?: Record<string, unknown>) => {
     if (!autoScenarioId || creating) return false;
@@ -193,12 +216,19 @@ export function usePracticeSession({
             if (payload.event === "mic_quality" && mounted.current) setMicQuality(payload.data);
             if (payload.event === "ai_response") {
               // The turn is already committed; show text before speech synthesis finishes.
-              await refreshSession(session.id, controller.signal);
+              const refreshed = await refreshSession(session.id, controller.signal);
+              const lastAi = [...(refreshed.turns || [])].reverse().find(t => t.speaker === "ai");
+              if (lastAi) lastSpokenTurnId.current = lastAi.id;
               if (mounted.current) { setLiveTranscript(""); setAiBusy(false); }
             }
             if (payload.event === "audio" && mounted.current) {
               try { await voice.play(payload.data); }
-              catch { setError("Your response was saved, but audio playback failed."); }
+              catch (err) {
+                console.warn("Audio playback failed", err);
+                // Allow the text-TTS fallback effect to try on the next render.
+                lastSpokenTurnId.current = null;
+                setError("Your response was saved, but audio playback failed. Tap Speak or Start speaking once to enable sound, then continue.");
+              }
             }
             if (payload.event === "done") finished = true;
           }
@@ -262,6 +292,29 @@ export function usePracticeSession({
     return () => clearInterval(interval);
   }, [session]);
 
+  // Speak the latest Delphi message (opening line / typed replies) so users can
+  // hear what Delphi says, not just read it. Voice-converse replies are played
+  // from the SSE audio event and are marked as spoken to avoid double playback.
+  const turns = session?.turns;
+  useEffect(() => {
+    if (!session || !turns?.length) return;
+    const lastAi = [...turns].reverse().find(t => t.speaker === "ai");
+    if (!lastAi?.content) return;
+    if (lastSpokenTurnId.current === lastAi.id || speakingTurnId.current === lastAi.id) return;
+    speakingTurnId.current = lastAi.id;
+    void (async () => {
+      try {
+        await speakText(lastAi.content);
+        lastSpokenTurnId.current = lastAi.id;
+      } catch (err) {
+        console.warn("TTS playback skipped", err);
+        // Keep the text visible; playback may be blocked until a user gesture.
+      } finally {
+        if (speakingTurnId.current === lastAi.id) speakingTurnId.current = null;
+      }
+    })();
+  }, [session, turns, speakText]);
+
   const startMs = session?.created_at ? parseApiTimestamp(session.created_at) : now;
   const elapsed = Math.floor((now - startMs) / 1000);
   const timeLeft = session ? Math.max(0, timeLimitSeconds - elapsed) : timeLimitSeconds;
@@ -318,7 +371,23 @@ export function usePracticeSession({
       if (isRecording) voice.stop();
       else voice.release();
     } else {
+      // Prime mic + audio context from this user gesture so Delphi can be heard.
       void voice.prime();
+      void (async () => {
+        await voice.ensureContext();
+        const lastAi = [...(session?.turns || [])].reverse().find(t => t.speaker === "ai");
+        if (lastAi && lastSpokenTurnId.current !== lastAi.id && speakingTurnId.current !== lastAi.id) {
+          speakingTurnId.current = lastAi.id;
+          try {
+            await speakText(lastAi.content);
+            lastSpokenTurnId.current = lastAi.id;
+          } catch {
+            /* Text remains visible; autoplay may still be blocked. */
+          } finally {
+            if (speakingTurnId.current === lastAi.id) speakingTurnId.current = null;
+          }
+        }
+      })();
     }
     setInputMode(mode);
   }

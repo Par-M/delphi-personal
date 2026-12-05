@@ -55,12 +55,24 @@ export function useVoiceRecorder(onRecorded: (blob: Blob) => void, onError: (mes
   // Ask for microphone access as soon as the practice screen appears. Keeping
   // the stream alive means the first words are captured the moment recording
   // starts, instead of being lost behind the browser permission prompt.
+  async function ensureContext() {
+    if (typeof window === "undefined") return null;
+    if (!context.current || context.current.state === "closed") context.current = new AudioContext();
+    if (context.current.state === "suspended") {
+      try { await context.current.resume(); } catch { /* playback may still be blocked without a gesture */ }
+    }
+    return context.current;
+  }
+
   async function prime() {
     if (primingRef.current || hasLiveStream()) return true;
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) return false;
     primingRef.current = true;
     setPriming(true);
     try {
+      // Creating/resuming the audio context during this user-driven flow makes
+      // Delphi's spoken replies audible when the scenario loads.
+      await ensureContext();
       const media = await acquireStream();
       if (!mounted.current) {
         media.getTracks().forEach(track => track.stop());
@@ -97,10 +109,7 @@ export function useVoiceRecorder(onRecorded: (blob: Blob) => void, onError: (mes
       // The audio context is only needed to play Delphi's replies. Do not block
       // recording on resuming it: an auto-started recording can begin without a
       // user gesture, while some browsers keep a non-gesture context suspended.
-      if (!context.current || context.current.state === "closed") context.current = new AudioContext();
-      if (context.current.state === "suspended") {
-        void context.current.resume().catch(() => {});
-      }
+      await ensureContext();
       const media = await acquireStream();
       if (!mounted.current) { media.getTracks().forEach(track => track.stop()); return; }
       setPermission("granted");
@@ -145,18 +154,23 @@ export function useVoiceRecorder(onRecorded: (blob: Blob) => void, onError: (mes
   }
 
   async function play(base64: string) {
-    const ctx = context.current;
-    if (!ctx || ctx.state === "closed") return;
-    if (ctx.state === "suspended") {
-      void ctx.resume().catch(() => {});
-    }
+    const ctx = await ensureContext();
+    if (!ctx || ctx.state === "closed") throw new Error("Audio playback unavailable.");
     const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
-    const audio = await ctx.decodeAudioData(bytes.buffer);
+    const audioBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+    const audio = await ctx.decodeAudioData(audioBuffer);
     if (!mounted.current) return;
-    const source = ctx.createBufferSource();
-    source.buffer = audio;
-    source.connect(ctx.destination);
-    source.start();
+    await new Promise<void>((resolve, reject) => {
+      const source = ctx.createBufferSource();
+      source.buffer = audio;
+      source.connect(ctx.destination);
+      source.onended = () => resolve();
+      try {
+        source.start();
+      } catch (err) {
+        reject(err);
+      }
+    });
   }
-  return { isRecording, starting, priming, permission, prime, release, start, stop, play };
+  return { isRecording, starting, priming, permission, prime, release, start, stop, play, ensureContext };
 }

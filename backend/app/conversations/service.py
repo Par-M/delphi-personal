@@ -6,10 +6,12 @@ from sqlalchemy.orm import Session
 from app.conversations.context_manager import ContextManager
 from app.conversations.gemini_client import AIService, GeminiClient, GroqClient, MockAIService
 from app.conversations.prompt_builder import PromptBuilder
+from app.conversations.schemas import OnboardingProfile
 from app.conversations.scenarios import get_scenario
 from app.core.settings import settings
 from app.models.session import Session as SessionModel
 from app.models.turn import Turn
+from app.models.user import User
 
 logger = logging.getLogger(__name__)
 
@@ -28,10 +30,21 @@ class ConversationService:
             self.ai_service = None
         self.prompt_builder = PromptBuilder()
 
-    def create_session(self, db: Session, user_id: str, scenario_id: str) -> SessionModel:
+    def create_session(
+        self,
+        db: Session,
+        user_id: str,
+        scenario_id: str,
+        onboarding_profile: OnboardingProfile | None = None,
+    ) -> SessionModel:
         scenario = get_scenario(scenario_id)
         if not scenario:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Unknown scenario: {scenario_id}")
+
+        if onboarding_profile is not None:
+            user = db.get(User, user_id)
+            if user is not None:
+                user.onboarding_profile = onboarding_profile.model_dump()
 
         session = SessionModel(
             user_id=user_id,
@@ -100,7 +113,12 @@ class ConversationService:
                 raise HTTPException(422, "Session limit reached. Complete this conversation first.")
             context = self.build_context(session, turns)
             context.add_turn("user", message)
-            prompt = self.prompt_builder.build(session.scenario, context)
+            onboarding_profile = None
+            if session.scenario == "first_practice":
+                user = db.get(User, user_id)
+                if user is not None:
+                    onboarding_profile = user.onboarding_profile
+            prompt = self.prompt_builder.build(session.scenario, context, onboarding_profile)
             try:
                 ai_response = self.ai_service.generate(prompt)
                 if not ai_response or not ai_response.strip():

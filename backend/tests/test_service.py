@@ -1,9 +1,11 @@
 import pytest
 
 from app.conversations.gemini_client import MockAIService
+from app.conversations.schemas import OnboardingProfile
 from app.conversations.service import ConversationService
 from app.models.session import Session as SessionModel
 from app.models.turn import Turn
+from app.models.user import User
 
 
 @pytest.fixture
@@ -86,6 +88,29 @@ class TestConversationService:
         with pytest.raises(HTTPException) as exc:
             service.respond(db_session, session.id, user_id, "Hello")
         assert exc.value.status_code == 400
+
+    def test_first_practice_saves_and_uses_onboarding_profile(self, db_session, service, user_id):
+        profile = OnboardingProfile(situations=["Networking"], role="Nurse", other_role="")
+        session = service.create_session(db_session, user_id, "first_practice", profile)
+
+        user = db_session.get(User, user_id)
+        assert user.onboarding_profile == {
+            "situations": ["Networking"],
+            "role": "Nurse",
+            "other_role": "",
+        }
+
+        captured = {}
+
+        class SpyAI:
+            def generate(self, prompt):
+                captured["prompt"] = prompt
+                return "Nice to meet you."
+
+        service.ai_service = SpyAI()
+        service.respond(db_session, session.id, user_id, "Hi, I'm Ada.")
+        assert "Their role: Nurse" in captured["prompt"]
+        assert "Networking" in captured["prompt"]
 
     def test_respond_after_time_limit_expired(self, db_session, service, user_id):
         from datetime import datetime, timezone, timedelta

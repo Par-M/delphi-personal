@@ -2,11 +2,19 @@ import json
 import pytest
 
 from app.feedback.analyzer import Analyzer
+from app.feedback.first_practice import FirstPracticeCoach
 from app.feedback.generator import FeedbackGenerator
 from app.feedback.service import FeedbackService
 from app.models.report import Report
 from app.models.session import Session as SessionModel
 from app.models.turn import Turn
+
+
+class _EmptyAI:
+    """Forces the deterministic first-practice fallback in tests."""
+
+    def generate(self, prompt: str) -> str:
+        return ""
 
 
 class TestAnalyzer:
@@ -120,6 +128,51 @@ class TestFeedbackGenerator:
         assert any("pacing" in r.lower() for r in data["recommendations"])
 
 
+class TestFirstPracticeCoach:
+    @pytest.fixture
+    def coach(self):
+        return FirstPracticeCoach(ai_service=_EmptyAI())
+
+    def test_fallback_is_grounded_in_transcript_and_profile(self, coach):
+        user_turns = [
+            "Hi, I'm Maya. I'm a product manager and I want to get better at "
+            "giving feedback to my team."
+        ]
+        review = coach.review(
+            user_turns,
+            ["Nice to meet you, Maya."],
+            profile={"role": "Product Manager", "situations": ["Giving feedback"]},
+        )
+        assert review["assessment_method"] == "first_practice_coach_fallback_v1"
+        assert "Maya" in review["summary"]
+        assert review["time_limit_seconds"] == 60
+        assert isinstance(review["overall_score"], int)
+        assert 0 <= review["overall_score"] <= 100
+        headings = {section["heading"] for section in review["feedback_sections"]}
+        assert {"What you said", "How it landed", "A stronger version"} <= headings
+        assert any("giving feedback" in strength.lower() for strength in review["strengths"])
+        assert review["suggested_responses"][0]["response"]
+        assert review["transcript_examples"][0]["quote"].startswith("Hi, I'm Maya")
+
+    def test_empty_review_explains_the_next_step(self, coach):
+        review = coach.review([], [], profile=None, timed_out=True)
+        assert review["transcript_examples"] == []
+        assert "no introduction" in review["summary"].lower()
+        assert review["timed_out"] is True
+
+
+class _FakeAdvisor:
+    def suggest(self, scenario, analysis, rag_context, user_turns=None):
+        return {
+            "recommendations": [
+                'You said: "Hi, I\'m Sam." Research suggests leading with name, role, and value. Try saying: "Hi, I\'m Sam, a designer who helps teams simplify products."'
+            ],
+            "suggested_responses": [
+                {"weakness": "intro clarity", "response": "Hi, I'm Sam, a designer who helps teams simplify products."}
+            ],
+        }
+
+
 class TestFeedbackService:
     @pytest.fixture
     def service(self):
@@ -225,6 +278,65 @@ class TestFeedbackService:
         assert data["metrics"]["total_turns"] == 0
         assert "Objective not completed — 5-minute time limit expired" == data["goal_completion"]
         assert "5-minute time limit expired" in data["summary"]
+
+    def test_first_practice_report_is_detailed_and_grounded(self, db_session):
+        from app.models.user import User
+
+        user = User(
+            id="fb-first",
+            clerk_id="fb-first-clerk",
+            email="first@test.com",
+            onboarding_profile={"role": "Designer", "situations": ["Networking"]},
+        )
+        db_session.add(user)
+        db_session.flush()
+
+        session = SessionModel(user_id="fb-first", scenario="first_practice", status="timed_out")
+        db_session.add(session)
+        db_session.flush()
+        db_session.add(Turn(session_id=session.id, speaker="ai", content="Introduce yourself."))
+        db_session.add(
+            Turn(
+                session_id=session.id,
+                speaker="user",
+                content=(
+                    "Hi, I'm Sam. I'm a designer and I'd like to get better at networking "
+                    "so I can feel more confident meeting new people."
+                ),
+            )
+        )
+
+        report = Report(
+            user_id="fb-first",
+            session_id=session.id,
+            title="Feedback",
+            status="generating",
+        )
+        db_session.add(report)
+        db_session.commit()
+
+        first_practice_service = FeedbackService(
+            coach=FirstPracticeCoach(ai_service=_EmptyAI()),
+            advisor=_FakeAdvisor(),
+        )
+        first_practice_service.rag.retrieve_context = lambda *a, **k: "[Source: MorkSensei-Introduceyourself.pdf]\nLead with name, role, and value."
+        first_practice_service.generate_report(db_session, report.id)
+
+        updated = db_session.query(Report).filter(Report.id == report.id).first()
+        assert updated.status == "ready"
+        assert "(Timed Out)" not in updated.title
+        data = json.loads(updated.content)
+        assert data["scenario_id"] == "first_practice"
+        assert data["timed_out"] is False
+        assert isinstance(data["overall_score"], int)
+        assert 0 <= data["overall_score"] <= 100
+        assert data["feedback_sections"]
+        assert data["transcript"]
+        assert data["profile"]["role"] == "Designer"
+        assert "Sam" in data["summary"]
+        assert data["assessment_method"].startswith("first_practice_coach")
+        assert data["references"][0]["source"] == "MorkSensei-Introduceyourself.pdf"
+        assert "You said:" in data["recommendations"][0]
 
     def test_get_report_nonexistent(self, db_session, service):
         report = service.get_report(db_session, "no-session", "no-user")

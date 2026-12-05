@@ -34,3 +34,33 @@ class TestPromptBuilder:
         assert "Sarah Park" in prompt
         assert "Director of Engineering" in prompt
         assert "Stay in character" in prompt
+
+    def test_first_practice_uses_onboarding_profile(self):
+        ctx = ContextManager("first_practice")
+        prompt = self.builder.build(
+            "first_practice",
+            ctx,
+            {"situations": ["Networking", "Saying no"], "role": "Nurse", "other_role": ""},
+        )
+        assert "WHAT YOU KNOW ABOUT THE USER" in prompt
+        assert "Their role: Nurse" in prompt
+        assert "Networking, Saying no" in prompt
+
+    def test_first_practice_resolves_other_role(self):
+        ctx = ContextManager("first_practice")
+        prompt = self.builder.build(
+            "first_practice",
+            ctx,
+            {"situations": [], "role": "Other", "other_role": "Product designer"},
+        )
+        assert "Their role: Product designer" in prompt
+        assert "Other" not in prompt.split("WHAT YOU KNOW ABOUT THE USER")[1]
+
+    def test_onboarding_profile_ignored_outside_first_practice(self):
+        ctx = ContextManager("networking_event")
+        prompt = self.builder.build(
+            "networking_event",
+            ctx,
+            {"situations": ["Networking"], "role": "Nurse", "other_role": ""},
+        )
+        assert "WHAT YOU KNOW ABOUT THE USER" not in prompt

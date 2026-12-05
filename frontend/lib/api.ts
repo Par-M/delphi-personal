@@ -73,6 +73,13 @@ export type ReportContent = {
   transcript_examples?: TranscriptExample[];
   references?: { source: string; snippet: string }[];
   suggested_responses?: { weakness?: string; response: string }[];
+  feedback_sections?: { heading: string; body: string }[];
+  transcript?: { speaker: string; content: string }[];
+  profile?: {
+    role?: string;
+    other_role?: string;
+    situations?: string[];
+  } | null;
 };
 
 export type ReportData = {

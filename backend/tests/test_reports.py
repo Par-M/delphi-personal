@@ -200,4 +200,24 @@ class TestReportService:
         renderer = ReportRenderer()
         html = renderer.render_html(content)
         assert "Time Expired" in html
-        assert "5:00 Limit" in html
+        assert "ended before the conversation was finished" in html
+
+    def test_render_detailed_feedback_profile_and_transcript(self):
+        content = dict(SAMPLE_CONTENT)
+        content["feedback_sections"] = [
+            {"heading": "What you said", "body": "You opened with an introduction."},
+            {"heading": "A stronger version", "body": "Try naming your role sooner."},
+        ]
+        content["profile"] = {"role": "Designer", "situations": ["Networking"]}
+        content["transcript"] = [
+            {"speaker": "ai", "content": "Introduce yourself."},
+            {"speaker": "user", "content": "Hi, I'm Sam."},
+        ]
+        html = ReportRenderer().render_html(content)
+        assert "Detailed feedback" in html
+        assert "What you said" in html
+        assert "A stronger version" in html
+        assert "What Delphi knew about you" in html
+        assert "Designer" in html
+        assert "Conversation transcript" in html
+        assert "Hi, I&#x27;m Sam." in html

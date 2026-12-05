@@ -49,7 +49,7 @@ export default function AppShell({
         <header className="flex h-[90px] w-full items-center gap-10 border-b border-line bg-white px-6 md:px-14">
           <Link href="/" aria-label="Delphi home" className="relative h-[90px] w-[180px] shrink-0">
             <Image
-              src="/brand/delphi-logo.svg"
+              src="/brand/delphi-logo.png"
               alt="Delphi"
               fill
               priority
@@ -92,7 +92,7 @@ export default function AppShell({
         <div className="flex h-[80px] shrink-0 items-center justify-between border-b border-line bg-white pl-5 pr-5 md:h-[100px] md:pl-[38px]">
           <div className="flex items-center gap-3 lg:hidden">
             <Link href="/" aria-label="Delphi home" className="relative h-10 w-[110px]">
-              <Image src="/brand/delphi-logo.svg" alt="Delphi" fill priority className="object-contain object-left" />
+              <Image src="/brand/delphi-logo.png" alt="Delphi" fill priority className="object-contain object-left" />
             </Link>
           </div>
           {title ? (
@@ -129,7 +129,7 @@ function Sidebar({ pathname }: { pathname: string }) {
     <aside className="sticky top-0 hidden h-dvh w-[272px] shrink-0 flex-col border-r border-line bg-white lg:flex">
       <div className="flex h-[210px] shrink-0 flex-col gap-[10px] pl-[29px] pt-[28px]">
         <Link href="/" aria-label="Delphi home" className="relative h-[90px] w-[180px]">
-          <Image src="/brand/delphi-logo.svg" alt="Delphi" fill priority className="object-contain object-left" />
+          <Image src="/brand/delphi-logo.png" alt="Delphi" fill priority className="object-contain object-left" />
         </Link>
         <p className="text-[14px] leading-5 text-muted">Conversation practice</p>
       </div>

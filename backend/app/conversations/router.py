@@ -54,7 +54,7 @@ def create_conversation(
     db: Session = Depends(get_db),
     service: ConversationService = Depends(get_conversation_service),
 ):
-    session = service.create_session(db, current_user.id, body.scenario_id)
+    session = service.create_session(db, current_user.id, body.scenario_id, body.onboarding_profile)
     return ConversationResponse(
         id=session.id,
         scenario=session.scenario,

@@ -18,7 +18,9 @@ import {
   ONBOARDING_PROFILE_KEY,
   ROLE_OPTIONS,
   SITUATION_OPTIONS,
+  onboardingRoleLabel,
   readOnboardingProfile,
+  toOnboardingProfilePayload,
   writeOnboardingProfile,
   type OnboardingProfile,
 } from "@/lib/onboarding";
@@ -97,7 +99,10 @@ export default function OnboardingPage() {
 
   async function markOnboardingComplete() {
     try {
-      await authedFetch(getToken, "/auth/onboarding-complete", { method: "POST" });
+      await authedFetch(getToken, "/auth/onboarding-complete", {
+        method: "POST",
+        body: JSON.stringify({ onboarding_profile: toOnboardingProfilePayload(profile) }),
+      });
     } catch {
       // Onboarding completion is best effort; never block the practice flow.
     }
@@ -123,7 +128,7 @@ export default function OnboardingPage() {
 
   async function startPractice() {
     if (!canStart) return false;
-    const ok = await start();
+    const ok = await start({ onboarding_profile: toOnboardingProfilePayload(profile) });
     if (ok) setStarted(true);
     return ok;
   }
@@ -178,10 +183,17 @@ export default function OnboardingPage() {
     setProfile((p) => ({ ...p, role: value }));
   }
 
-  const roleLabel =
-    profile.role === "Other"
-      ? profile.otherRole.trim() || "Other"
-      : profile.role;
+  const roleLabel = onboardingRoleLabel(profile);
+  const situationSummary =
+    profile.situations.length > 3
+      ? `${profile.situations.slice(0, 3).join(", ")} and ${profile.situations.length - 3} more`
+      : profile.situations.join(", ");
+  const personalizationNote = [
+    roleLabel ? `your role as ${roleLabel}` : "",
+    profile.situations.length ? `your focus on ${situationSummary}` : "",
+  ]
+    .filter(Boolean)
+    .join(" and ");
 
   const headerRight =
     resolvedStep === "customizing"
@@ -308,6 +320,11 @@ export default function OnboardingPage() {
                 <SparklesIcon size={24} className="text-forest" />
                 <p className="text-[18px] font-bold leading-6 text-ink">Your one-minute prompt</p>
                 <p className="text-[18px] font-medium leading-[26px] text-ink">{FIRST_PRACTICE_PROMPT}</p>
+                {personalizationNote ? (
+                  <p className="text-[13px] leading-[20px] text-forest">
+                    We&apos;ll keep {personalizationNote} in mind.
+                  </p>
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-[14px]">

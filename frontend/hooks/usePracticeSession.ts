@@ -90,14 +90,14 @@ export function usePracticeSession({
     if (mounted.current) setSession(data);
   }
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (extraBody?: Record<string, unknown>) => {
     if (!autoScenarioId || creating) return false;
     setCreating(true);
     setError(null);
     try {
       const created = await authedFetch(getToken, "/conversations", {
         method: "POST",
-        body: JSON.stringify({ scenario_id: autoScenarioId }),
+        body: JSON.stringify({ scenario_id: autoScenarioId, ...extraBody }),
       });
       localStorage.setItem(storageKey, created.id);
       const data = await authedFetch(getToken, `/conversations/${encodeURIComponent(created.id)}`) as SessionData;

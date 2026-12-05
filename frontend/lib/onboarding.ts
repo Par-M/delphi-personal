@@ -54,3 +54,17 @@ export function readOnboardingProfile(): OnboardingProfile {
 export function writeOnboardingProfile(profile: OnboardingProfile) {
   window.localStorage.setItem(ONBOARDING_PROFILE_KEY, JSON.stringify(profile));
 }
+
+export function toOnboardingProfilePayload(profile: OnboardingProfile) {
+  return {
+    situations: profile.situations,
+    role: profile.role,
+    other_role: profile.otherRole,
+  };
+}
+
+export function onboardingRoleLabel(profile: OnboardingProfile) {
+  return profile.role === "Other"
+    ? profile.otherRole.trim() || "Other"
+    : profile.role;
+}

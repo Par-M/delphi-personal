@@ -5,8 +5,23 @@ from pydantic import BaseModel, Field, field_validator
 from uuid import UUID
 
 
+class OnboardingProfile(BaseModel):
+    situations: list[str] = Field(default_factory=list, max_length=20)
+    role: str = Field(default="", max_length=120)
+    other_role: str = Field(default="", max_length=120)
+
+    @field_validator("situations")
+    @classmethod
+    def clean_situations(cls, values):
+        return [value.strip() for value in values if value.strip()][:20]
+
+    def resolved_role(self) -> str:
+        return self.other_role.strip() if self.role == "Other" and self.other_role.strip() else self.role.strip()
+
+
 class ConversationCreate(BaseModel):
     scenario_id: str
+    onboarding_profile: OnboardingProfile | None = None
 
 
 class TurnResponse(BaseModel):

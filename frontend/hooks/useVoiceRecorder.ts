@@ -94,8 +94,13 @@ export function useVoiceRecorder(onRecorded: (blob: Blob) => void, onError: (mes
     startingRef.current = true;
     setStarting(true);
     try {
+      // The audio context is only needed to play Delphi's replies. Do not block
+      // recording on resuming it: an auto-started recording can begin without a
+      // user gesture, while some browsers keep a non-gesture context suspended.
       if (!context.current || context.current.state === "closed") context.current = new AudioContext();
-      await context.current.resume();
+      if (context.current.state === "suspended") {
+        void context.current.resume().catch(() => {});
+      }
       const media = await acquireStream();
       if (!mounted.current) { media.getTracks().forEach(track => track.stop()); return; }
       setPermission("granted");
@@ -142,6 +147,9 @@ export function useVoiceRecorder(onRecorded: (blob: Blob) => void, onError: (mes
   async function play(base64: string) {
     const ctx = context.current;
     if (!ctx || ctx.state === "closed") return;
+    if (ctx.state === "suspended") {
+      void ctx.resume().catch(() => {});
+    }
     const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
     const audio = await ctx.decodeAudioData(bytes.buffer);
     if (!mounted.current) return;

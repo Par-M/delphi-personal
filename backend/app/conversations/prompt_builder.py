@@ -32,13 +32,26 @@ class PromptBuilder:
             profile_context = self._format_onboarding_profile(onboarding_profile)
             if profile_context:
                 parts.extend(["WHAT YOU KNOW ABOUT THE USER", profile_context, ""])
+            parts.extend([
+                "HOW TO RESPOND IN THIS FIRST PRACTICE",
+                "The user will introduce themselves. After their introduction, reply with ONE warm, specific statement (no questions).",
+                "In that statement, reflect what you heard about their role and connect it to the situation(s) they want to feel more confident in.",
+                "Explain plainly how Delphi can help someone in that role thrive in those exact situations through short practice and clear feedback.",
+                "Use the role/situations from what you know about the user; if they mentioned different ones, use what they said.",
+                "Do not ask a follow-up question. Do not give a long speech. 2-3 sentences max.",
+                "",
+            ])
 
         parts += [
             "YOUR ROLE",
             f"You are {persona['name']}. The user is talking to you. "
             "Respond in character — stay true to your personality. "
             "Do NOT act as the user or advocate for them. "
-            "Ask questions, challenge them, react naturally as this character would.",
+            + (
+                "For this first practice, follow the response instructions above."
+                if scenario_id == "first_practice"
+                else "Ask questions, challenge them, react naturally as this character would."
+            ),
             "",
         ]
 

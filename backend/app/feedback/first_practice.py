@@ -127,6 +127,7 @@ Write feedback that is genuinely about THIS transcript. Quote the user's exact w
 
 Return only a JSON object with exactly these keys:
 {{
+  "overall_score": 0,
   "summary": "3-5 sentences that describe how the introduction landed and what would make it stronger.",
   "goal_completion": "one short line, e.g. Introduced themselves and named a goal.",
   "strengths": ["specific things the user actually did well, each tied to a quote or detail"],
@@ -141,6 +142,7 @@ Rules:
 - Use 4-6 sections. Cover: what they said, how it landed, what worked, what to sharpen, a stronger version, and what to practice next.
 - Every strength and gap must be supported by the transcript or by an explicitly missing element. Never praise generic qualities.
 - The rewritten introduction must reuse the user's real details where they exist and use clear placeholders only where a detail is genuinely absent.
+- overall_score must be an integer 0-100 based only on observable elements in this introduction: name (20), role/context (20), clear goal (20), specific situation (20), concrete detail/length (10), and engagement across turns (10). Do not score confidence, voice, or anything not in the transcript.
 - Keep the JSON valid. No markdown fences."""
         raw = ai.generate(prompt)
         data = _extract_json_object(raw)
@@ -168,7 +170,10 @@ Rules:
                 user_turns, profile, strengths, weaknesses, suggested
             )
 
+        score = _clamp_score(data.get("overall_score"), self._fallback_score(user_turns, profile))
+
         return {
+            "overall_score": score,
             "summary": summary,
             "goal_completion": _clean_text(data.get("goal_completion")) or _goal_status(user_turns, profile),
             "strengths": strengths,
@@ -178,12 +183,13 @@ Rules:
             "transcript_examples": examples,
             "feedback_sections": sections,
             "assessment_method": "first_practice_coach_v1",
-            "assessment_note": "Detailed coach review grounded in your transcript and onboarding choices. Quotes come from your responses; no numerical score is inferred.",
+            "assessment_note": "Transcript-based coach review. The score reflects observable elements in this introduction (name, role, goal, specific situation, detail), not voice or confidence.",
             "time_limit_seconds": FIRST_PRACTICE_TIME_LIMIT_SECONDS,
         }
 
     def _empty_review(self, timed_out: bool) -> dict:
         return {
+            "overall_score": 0,
             "summary": (
                 "The practice ended before you sent a response, so there is no introduction "
                 "to review yet. The next step is simply to say who you are, what you do, and "
@@ -332,7 +338,10 @@ Rules:
             user_turns, profile, strengths, weaknesses, suggested, rewritten, summary
         )
 
+        score = _fallback_score(user_turns, profile)
+
         return {
+            "overall_score": score,
             "summary": summary,
             "goal_completion": goal_status,
             "strengths": strengths,
@@ -342,7 +351,7 @@ Rules:
             "transcript_examples": examples,
             "feedback_sections": sections,
             "assessment_method": "first_practice_coach_fallback_v1",
-            "assessment_note": "Transcript-based coach review. Quotes come from your responses; no numerical score is inferred.",
+            "assessment_note": "Transcript-based coach review. The score reflects observable elements in this introduction (name, role, goal, specific situation, detail), not voice or confidence.",
             "time_limit_seconds": FIRST_PRACTICE_TIME_LIMIT_SECONDS,
             "timed_out": timed_out,
         }
@@ -378,6 +387,8 @@ Rules:
                 ),
             },
         ]
+
+
 
 
 def _clean_text(value) -> str:
@@ -570,6 +581,36 @@ def _fallback_summary(
     )
     return " ".join(parts)
 
+
+
+def _clamp_score(value, fallback: int) -> int:
+    try:
+        score = int(round(float(value)))
+    except Exception:
+        return fallback
+    return max(0, min(100, score))
+
+
+def _fallback_score(user_turns: list[str], profile: dict | None) -> int:
+    if not user_turns:
+        return 0
+    joined = " ".join(user_turns)
+    first = user_turns[0]
+    score = 0
+    if _detect_name(first):
+        score += 20
+    if _ROLE_RE.search(joined):
+        score += 20
+    if _GOAL_RE.search(joined):
+        score += 20
+    if _mentioned_situations(joined, profile):
+        score += 20
+    word_count = len(joined.split())
+    if word_count >= 25 or _SPECIFIC_RE.search(joined):
+        score += 10
+    if len(user_turns) >= 2 or word_count >= 45:
+        score += 10
+    return max(0, min(100, score))
 
 def _build_recommendations(
     first_turn: str,

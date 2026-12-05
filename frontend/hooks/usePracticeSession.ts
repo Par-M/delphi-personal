@@ -27,7 +27,7 @@ export function usePracticeSession({
   autoScenarioId,
   onCompleted,
   autoRecord = false,
-  defaultInputMode = "type",
+  defaultInputMode = "speak",
 }: Options) {
   const { isSignedIn, getToken, userId } = useAuth();
   const router = useRouter();
@@ -317,6 +317,8 @@ export function usePracticeSession({
     if (mode === "type") {
       if (isRecording) voice.stop();
       else voice.release();
+    } else {
+      void voice.prime();
     }
     setInputMode(mode);
   }

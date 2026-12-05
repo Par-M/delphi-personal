@@ -80,11 +80,6 @@ class FeedbackService:
                     timed_out=timed_out,
                 )
                 analysis.update(coach_review)
-                # The first practice is coached from the transcript; there is no
-                # validated numerical assessment to report.
-                analysis["overall_score"] = None
-                analysis["confidence_score"] = None
-                analysis["clarity_score"] = None
                 if profile:
                     analysis["profile"] = profile
             elif self.advisor is not None:

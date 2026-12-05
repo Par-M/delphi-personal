@@ -146,7 +146,8 @@ class TestFirstPracticeCoach:
         assert review["assessment_method"] == "first_practice_coach_fallback_v1"
         assert "Maya" in review["summary"]
         assert review["time_limit_seconds"] == 60
-        assert "overall_score" not in review
+        assert isinstance(review["overall_score"], int)
+        assert 0 <= review["overall_score"] <= 100
         headings = {section["heading"] for section in review["feedback_sections"]}
         assert {"What you said", "How it landed", "A stronger version"} <= headings
         assert any("giving feedback" in strength.lower() for strength in review["strengths"])
@@ -311,7 +312,8 @@ class TestFeedbackService:
         data = json.loads(updated.content)
         assert data["scenario_id"] == "first_practice"
         assert data["timed_out"] is False
-        assert data["overall_score"] is None
+        assert isinstance(data["overall_score"], int)
+        assert 0 <= data["overall_score"] <= 100
         assert data["feedback_sections"]
         assert data["transcript"]
         assert data["profile"]["role"] == "Designer"

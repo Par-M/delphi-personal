@@ -17,7 +17,7 @@ export default function AuthPageShell({
       <section className="flex shrink-0 flex-col gap-12 bg-forest px-8 py-12 text-white md:w-[680px] md:px-16 md:py-[52px]">
         <div className="relative h-[62px] w-[192px]">
           <Image
-            src="/brand/delphi-logo-white.svg"
+            src="/brand/delphi-logo-white.png"
             alt="Delphi"
             fill
             priority

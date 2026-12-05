@@ -38,7 +38,7 @@ function SignedOutPanel() {
     <div className="flex min-h-dvh flex-col bg-white md:flex-row md:items-stretch">
       <section className="flex shrink-0 flex-col gap-12 bg-forest px-8 py-12 text-white md:w-[680px] md:px-16 md:py-[52px]">
         <div className="relative h-[62px] w-[192px]">
-          <Image src="/brand/delphi-logo-white.svg" alt="Delphi" fill priority className="object-contain object-left" />
+          <Image src="/brand/delphi-logo-white.png" alt="Delphi" fill priority className="object-contain object-left" />
         </div>
         <div className="flex flex-col gap-6">
           <p className="text-[12px] font-medium tracking-[1px] text-pale-lime">

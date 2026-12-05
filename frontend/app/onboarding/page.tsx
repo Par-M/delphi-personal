@@ -194,7 +194,7 @@ export default function OnboardingPage() {
     <div className="flex min-h-dvh flex-col bg-canvas">
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-line bg-white px-6 md:px-12">
         <div className="relative h-16 w-[128px]">
-          <Image src="/brand/delphi-logo.svg" alt="Delphi" fill priority className="object-contain object-left" />
+          <Image src="/brand/delphi-logo.png" alt="Delphi" fill priority className="object-contain object-left" />
         </div>
         {headerRight ? (
           <p className="text-[11px] font-bold tracking-[1.2px] text-muted">{headerRight}</p>

@@ -78,6 +78,15 @@ export default function ConversationPage() {
     return () => controller.abort();
   }, [scenarioId, getToken]);
 
+  // Ask for microphone access as soon as the scenario loads, so the first
+  // words are captured without waiting on the browser permission prompt.
+  const micPrimed = useRef(false);
+  useEffect(() => {
+    if (!session || micPrimed.current) return;
+    micPrimed.current = true;
+    void voice.prime();
+  }, [session, voice]);
+
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [session?.turns]);
@@ -94,6 +103,13 @@ export default function ConversationPage() {
         {error && (
           <div role="alert" className="mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
             {error}
+          </div>
+        )}
+
+        {voice.permission === "denied" && !error && (
+          <div role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800">
+            Microphone access is blocked. You can still type your response, or allow the microphone in your
+            browser settings and try again.
           </div>
         )}
 

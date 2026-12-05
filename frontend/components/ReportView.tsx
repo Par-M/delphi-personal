@@ -270,6 +270,22 @@ export default function ReportView({ content }: { content: ReportContent }) {
         </section>
       )}
 
+      {content.references && content.references.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">
+            Research sources
+          </h3>
+          <div className="grid gap-2">
+            {content.references.slice(0, 4).map((ref, i) => (
+              <div key={i} className="rounded-xl border border-line bg-white px-4 py-3">
+                <p className="text-xs font-bold uppercase tracking-wide text-forest">{ref.source}</p>
+                <p className="mt-1 text-sm leading-6 text-muted">{ref.snippet}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {content.transcript && content.transcript.length > 0 && (
         <section>
           <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">

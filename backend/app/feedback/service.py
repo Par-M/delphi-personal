@@ -82,6 +82,14 @@ class FeedbackService:
                 analysis.update(coach_review)
                 if profile:
                     analysis["profile"] = profile
+                # Ground first-practice coaching in the intro research library
+                # (including the introduce-yourself PDFs) so recommendations and
+                # references are cited, not just generic.
+                if self.advisor is not None and rag_context:
+                    try:
+                        suggestions = self.advisor.suggest(scenario, analysis, rag_context, user_turns=user_turns)
+                    except Exception as e:
+                        logger.warning("Research suggestions failed for %s: %s", report_id, e)
             elif self.advisor is not None:
                 try:
                     suggestions = self.advisor.suggest(scenario, analysis, rag_context, user_turns=user_turns)

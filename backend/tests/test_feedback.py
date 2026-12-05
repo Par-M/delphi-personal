@@ -161,6 +161,18 @@ class TestFirstPracticeCoach:
         assert review["timed_out"] is True
 
 
+class _FakeAdvisor:
+    def suggest(self, scenario, analysis, rag_context, user_turns=None):
+        return {
+            "recommendations": [
+                'You said: "Hi, I\'m Sam." Research suggests leading with name, role, and value. Try saying: "Hi, I\'m Sam, a designer who helps teams simplify products."'
+            ],
+            "suggested_responses": [
+                {"weakness": "intro clarity", "response": "Hi, I'm Sam, a designer who helps teams simplify products."}
+            ],
+        }
+
+
 class TestFeedbackService:
     @pytest.fixture
     def service(self):
@@ -303,7 +315,11 @@ class TestFeedbackService:
         db_session.add(report)
         db_session.commit()
 
-        first_practice_service = FeedbackService(coach=FirstPracticeCoach(ai_service=_EmptyAI()))
+        first_practice_service = FeedbackService(
+            coach=FirstPracticeCoach(ai_service=_EmptyAI()),
+            advisor=_FakeAdvisor(),
+        )
+        first_practice_service.rag.retrieve_context = lambda *a, **k: "[Source: MorkSensei-Introduceyourself.pdf]\nLead with name, role, and value."
         first_practice_service.generate_report(db_session, report.id)
 
         updated = db_session.query(Report).filter(Report.id == report.id).first()
@@ -319,6 +335,8 @@ class TestFeedbackService:
         assert data["profile"]["role"] == "Designer"
         assert "Sam" in data["summary"]
         assert data["assessment_method"].startswith("first_practice_coach")
+        assert data["references"][0]["source"] == "MorkSensei-Introduceyourself.pdf"
+        assert "You said:" in data["recommendations"][0]
 
     def test_get_report_nonexistent(self, db_session, service):
         report = service.get_report(db_session, "no-session", "no-user")

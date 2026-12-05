@@ -592,7 +592,7 @@ function SituationsStep({
   return (
     <main className="flex flex-1 flex-col gap-8 px-6 pb-10 pt-16 md:px-20">
       <div className="flex flex-col gap-3">
-        <p className="text-[12px] font-bold tracking-[0.5px] text-muted">YOUR SITUATIONS</p>
+        <p className="text-[12px] font-bold leading-5 text-muted">YOUR SITUATIONS</p>
         <h1 className="max-w-[980px] font-display text-[34px] font-semibold leading-[48px] text-ink">
           What situations do you want to feel more confident in?
         </h1>
@@ -605,7 +605,7 @@ function SituationsStep({
         <p className="text-[16px] leading-6 text-muted">
           Choose all that apply. You can change these later.
         </p>
-        <div className="flex flex-wrap justify-center gap-3 pt-2">
+        <div className="flex flex-wrap justify-center gap-3">
           {SITUATION_OPTIONS.map((option) => {
             const selected = profile.situations.includes(option);
             return (
@@ -627,25 +627,39 @@ function SituationsStep({
         </div>
       </div>
 
-      <div className="mt-auto flex flex-wrap items-center gap-6 pt-8">
-        <p className="min-w-0 flex-1 text-[14px] text-muted">
-          This helps us suggest practice that feels relevant.
-        </p>
-        <button
-          type="button"
-          onClick={onSkip}
-          disabled={skipping}
-          className="text-[15px] font-medium text-muted hover:text-forest disabled:opacity-50"
-        >
-          Skip for now
-        </button>
-        <button
-          type="button"
-          onClick={onContinue}
-          className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-7 text-[16px] font-bold text-white"
-        >
-          Continue to your role
-        </button>
+      <div className="mt-auto flex flex-col gap-8 pt-8 xl:flex-row xl:items-end">
+        <aside className="flex w-full shrink-0 flex-col gap-[22px] rounded-2xl bg-forest p-7 text-white xl:w-[480px]">
+          <p className="text-[11px] font-bold tracking-[1px] text-lime">PERSONALIZED FOR YOU</p>
+          <h2 className="font-display text-[26px] font-semibold leading-[1.4]">
+            Your practice.
+            <br />
+            Your priorities.
+          </h2>
+          <p className="text-[15px] leading-6 text-[#d4e1d7]">
+            Your goals help shape the scenarios you see on your home screen.
+          </p>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-6">
+          <p className="min-w-0 flex-1 text-[14px] leading-5 text-muted">
+            This helps us suggest practice that feels relevant.
+          </p>
+          <button
+            type="button"
+            onClick={onSkip}
+            disabled={skipping}
+            className="text-[15px] font-medium text-muted hover:text-forest disabled:opacity-50"
+          >
+            Skip for now
+          </button>
+          <button
+            type="button"
+            onClick={onContinue}
+            className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-7 text-[16px] font-bold text-white"
+          >
+            Continue to your role
+          </button>
+        </div>
       </div>
     </main>
   );
@@ -670,16 +684,16 @@ function RoleStep({
 }) {
   const isOther = profile.role === "Other";
   return (
-    <main className="flex flex-1 flex-col gap-8 px-6 pb-10 pt-16 md:px-20">
+    <main className="flex flex-1 flex-col gap-8 px-6 py-16 md:px-20">
       <div className="flex flex-col gap-3">
-        <p className="text-[12px] font-bold tracking-[0.5px] text-muted">YOUR ROLE</p>
+        <p className="text-[12px] font-bold leading-5 text-muted">YOUR ROLE</p>
         <h1 className="font-display text-[34px] font-semibold leading-[48px] text-ink">
           What is your role?
         </h1>
         <p className="text-[18px] leading-7 text-muted">Choose the role that best describes you.</p>
       </div>
 
-      <div className="flex flex-col gap-3 pt-2">
+      <div className="flex flex-col gap-3">
         <div className="flex flex-wrap justify-center gap-3">
           {ROLE_OPTIONS.map((option) => {
             const selected = profile.role === option;
@@ -700,13 +714,13 @@ function RoleStep({
             );
           })}
         </div>
-        <div className="flex justify-center gap-3">
+        <div className="flex justify-center">
           <div
             className={`flex min-w-[280px] items-center gap-2 rounded-[10px] border px-5 py-[14px] ${
               isOther ? "border-forest bg-mint" : "border-line bg-white"
             }`}
           >
-            <span className="text-[20px] font-medium leading-7 text-ink">Other:</span>
+            <span className="shrink-0 text-[20px] font-medium leading-7 text-ink">Other:</span>
             <input
               aria-label="Your role"
               value={profile.otherRole}
@@ -723,25 +737,25 @@ function RoleStep({
         <button
           type="button"
           onClick={onBack}
-          className="text-[15px] font-medium text-muted hover:text-forest"
+          className="text-[15px] font-medium leading-5 text-muted hover:text-forest"
         >
           ← Back
         </button>
-        <p className="min-w-0 flex-1 text-[14px] text-muted">
+        <p className="min-w-0 flex-1 text-[14px] leading-5 text-muted">
           This helps us tailor examples to your world.
         </p>
         <button
           type="button"
           onClick={onSkip}
           disabled={skipping}
-          className="text-[15px] font-medium text-muted hover:text-forest disabled:opacity-50"
+          className="text-[15px] font-medium leading-5 text-muted hover:text-forest disabled:opacity-50"
         >
           Skip for now
         </button>
         <button
           type="button"
           onClick={onContinue}
-          className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-7 text-[16px] font-bold text-white"
+          className="flex h-[54px] items-center justify-center rounded-lg bg-forest px-7 text-[16px] font-bold leading-[1.4] text-white"
         >
           Personalize my practice
         </button>
